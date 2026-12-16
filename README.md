@@ -26,13 +26,30 @@
 | 11 | Bootleg | `TUCTF{1f_u_h4d_7h3_ch4nc3_70_ch4ng3_ur_f473_w00dy4_1b8C1!ln}` |
 | 12 | notplayingfair | `TUCTF{}` |
 
-## Soal 1: Magic Star 
-- Nama soal: Magic Star
-- Kategori : Forensics 
+# CAR 
+# Soal 1: Magic Star 
 
-### Penyelesaian
+## Penyelesaian
 
 
-### Flag
+## Flag
 
-less is more, simple aja kata kak reva finance material woah woah woah
+less is more, simple aja kata kak reva finance material woah woah woah     
+
+# MISCELLANEOUS
+
+# Soal 1: Welcome
+Pada soal ini, peserta diberikan deskripsi pembuka TUCTF 2026 yang secara langsung menampilkan flag dengan format `TUCTF{...}`.
+## Penyelesaian
+Tidak diperlukan proses analisis, eksploitasi, maupun penggunaan tools tambahan. Peserta hanya perlu membaca deskripsi soal, menemukan flag yang telah dicantumkan, kemudian memasukkannya ke dalam kolom submit pada platform CTF.
+## Flag
+`TUCTF{w3lc0m3_t0_tuctf_2026}`
+
+# WEB
+# PWN
+# CRYPTOGRAPHY
+# FORENSICS
+# REVERSE ENGINEERING
+
+
+
