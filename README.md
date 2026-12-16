@@ -1,8 +1,6 @@
 # WU-TUCTF-2026
 # Tjahaja Sinar Jaya Abadi Team
 
-# Identitas
-
 | Nama                          | NRP        |
 | ----------------------------- | ---------- |
 | Revalinda Bunga Nayla Laksono | 5027251011 |
