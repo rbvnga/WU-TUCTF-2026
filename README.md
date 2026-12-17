@@ -15,7 +15,7 @@
 | 2 | Ordering | `TUCTF{wow_d0n1_yo3_l0V3_w1R3s@rk}` |
 | 3 | Roast of the Month | `TUCTF{1d0r_want_C0ff33_anym0r3}` |
 | 4 | SuperSync | `TUCTF{D0yousuppOrtr0b0t$}` |
-| 5 | Twenty-One Questions | `TUCTF{VFVDVEZ7WWLrM3MhX1kwdV9GMHVuZF9tMyF9}` |
+| 5 | Twenty-One Questions | `TUCTF{Yik3s!_Y0u_F0und_m3!}` |
 | 6 | Dangling Flags | `TUCTF{y@u_found_th3_d4ngling_c0mm1t}` |
 | 7 | Faulty Archive | `TUCTF{W@tch_Out_f0r_Th3_Backup}` |
 | 8 | Capture the Wrapped | `TUCTF{XJLAPTVNBKLEYLU}` |
@@ -25,6 +25,126 @@
 | 12 | notplayingfair | `TUCTF{youreallydecryptedmycipher}` |
 | 13 | Join The Discord | `TUCTF{s33_y0u_1n_th3_d1sc0rd}` |
 | 14 | Welcome | `TUCTF{w3lc0m3_t0_tuctf_2026}` |
+  
+# Soal 1: Magic Star  
+**Nama Soal: Magic Star**  
+**Kategori: Forensics**
+
+Deskripsi soal:
+
+I got this weird file and I can't seem to open it. Can you help?
+
+File yang diberikan: `your_did_it.jpg`
+
+## Penyelesaian
+
+### 1. Mencoba membuka file
+
+File `your_did_it.jpg` tidak bisa dibuka sebagai gambar JPEG biasa. Hal ini mencurigakan karena ekstensi file mengklaim `.jpg`, tapi image viewer gagal merender isinya.
+
+### 2. Mengecek tipe file
+
+```bash
+file your_did_it.jpg
+```
+
+```text
+your_did_it.jpg: JPEG image data
+```
+
+Tool `file` masih mendeteksinya sebagai JPEG karena beberapa byte awal file memang menyerupai signature JPEG.
+
+### 3. Memeriksa magic bytes
+
+```bash
+xxd -l 64 your_did_it.jpg
+```
+
+```text
+00000000: ffd8 ffe0 0d0a 1a0a 0000 000d 4948 4452  ............IHDR
+00000010: 0000 0480 0000 0288 0806 0000 0008 2b81  ..............+.
+00000020: 0d00 0000 0173 5247 4200 aece 1ce9 0000  .....sRGB.......
+00000030: 0004 6741 4d41 0000 b18f 0bfc 6105 0000  ..gAMA......a...
+```
+
+Di sinilah ketahuan ada yang janggal:
+
+- 4 byte pertama file adalah `ff d8 ff e0`, yang merupakan signature **JPEG**.
+- Tapi tepat setelah itu muncul string `IHDR`, `sRGB`, `gAMA` — ini adalah nama-nama **chunk PNG**, bukan struktur JPEG sama sekali.
+
+Signature PNG yang asli seharusnya:
+
+```text
+89 50 4e 47 0d 0a 1a 0a   (.PNG....)
+```
+
+Sedangkan file ini punya:
+
+```text
+ff d8 ff e0 0d 0a 1a 0a
+```
+
+Perhatikan bahwa **4 byte terakhir** (`0d 0a 1a 0a`) sudah cocok dengan bagian signature PNG, hanya **4 byte pertama** yang ditimpa dengan `ff d8 ff e0` (awalan JPEG). Jadi file aslinya adalah **PNG** yang 4 byte magic number-nya sengaja diganti agar terbaca/terdeteksi sebagai JPEG.
+
+### 4. Mengecek konten tersembunyi
+
+```bash
+binwalk your_did_it.jpg
+```
+
+```text
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+91            0x5B            Zlib compressed data, compressed
+```
+
+Ini konsisten dengan struktur PNG, karena chunk `IDAT` pada PNG memang berisi data gambar yang dikompresi dengan zlib/DEFLATE.
+
+### 5. Memperbaiki magic bytes
+
+Karena file aslinya adalah PNG, 4 byte pertama perlu dikembalikan menjadi signature PNG yang benar (`89 50 4e 47`):
+
+```bash
+cp your_did_it.jpg fixed.png
+printf '\x89PNG' | dd of=fixed.png bs=1 count=4 conv=notrunc
+```
+
+Verifikasi:
+
+```bash
+file fixed.png
+```
+
+```text
+fixed.png: PNG image data, 1152 x 648, 8-bit/color RGBA, non-interlaced
+```
+
+File sekarang terbaca sebagai PNG yang valid.
+
+### 6. Membuka gambar
+
+```bash
+xdg-open fixed.png
+```
+
+![](/documentations/flag-1.png)
+
+```text
+TUCTF{m@g1c_byt3s}
+```
+
+### Kesimpulan
+
+Ini adalah kasus **file signature manipulation**: sebuah file PNG asli disamarkan dengan mengganti 4 byte magic number pertamanya menjadi signature JPEG (`ff d8 ff e0`), sehingga file tersebut terlihat seperti JPEG yang rusak/tidak bisa dibuka — padahal struktur sisanya (chunk `IHDR`, `sRGB`, `gAMA`, `IDAT`, dst.) tetap murni PNG.
+
+Dengan membandingkan magic bytes file terhadap signature format yang dikenal, lalu mengembalikan 4 byte pertama menjadi `89 50 4e 47` (signature PNG), file bisa dibuka kembali secara normal dan flag langsung terlihat di gambarnya.
+
+Pelajarannya: ekstensi file dan hasil deteksi otomatis tidak selalu bisa dipercaya — selalu periksa **magic bytes** di awal file untuk memastikan format sebenarnya, terutama saat sebuah file "tidak bisa dibuka" padahal ukurannya wajar dan ada isi yang bisa dianalisis dengan `strings`/`binwalk`.
+
+## Flag
+```text
+TUCTF{m@g1c_byt3s}
+```  
 
 # Soal 2: Ordering
 **Nama Soal: Ordering** <br>
@@ -78,7 +198,294 @@ Dibaca: "wow d0n1_y o3 l0V3 w1R3s@rk" → "wow, don't you love wireshark",sesuai
 ## Flag
 ```text
 TUCTF{wow_d0n1_yo3_l0V3_w1R3s@rk}
+```  
+  
+# Soal 3: Roast of the Month  
+**Nama Soal: Roast of the Month**  
+**Kategori: Web**
+
+Deskripsi soal:
+
+Welcome Coffee Lovers come see if we have anything you like.
+
+https://roast-of-the-month.tuctf.com
+
+## Penyelesaian
+
+### 1. Melihat halaman utama
+
+Membuka `https://roast-of-the-month.tuctf.com` menampilkan halaman landing sederhana bertema kedai kopi, dengan dua link navigasi:
+
+```html
+<a href="/recipes">Recipes</a> |
+<a href="/uploads">Community Uploads</a>
+```  
+  
+![](/documentations/flag-3-1.png)  
+
+View source halaman ini tidak memberi petunjuk tambahan (tidak ada komentar HTML, tidak ada file JavaScript). Jadi lanjut menelusuri dua link yang tersedia.
+
+### 2. Menelusuri `/uploads`
+
+Halaman `/uploads` menampilkan bagian "Community Uploads" dengan sorotan:
+
+```text
+Featured Community Roast
+Board Reserve Roast
+
+Selected for staff evaluation during this month's tasting cycle.
+
+Staff judging review: 7714
+/review/7714
 ```
+
+Dari sini terlihat ada resep bernama "Board Reserve Roast" yang disebut sedang dievaluasi staf, dengan tautan ke `/review/7714`.
+
+### 3. Membuka `/review/7714`
+
+Halaman ini menampilkan:
+
+```text
+Review 7714
+Private judging review.
+
+Recipe UUID: 9f4d8a7c-3333-6666-aaaa-333333333333
+```
+  
+![](/documentations/flag-3-2.png)  
+
+Halaman ini secara eksplisit berlabel "Private judging review", tapi tetap bisa diakses tanpa autentikasi apa pun — dan yang lebih penting, halaman ini membocorkan **UUID resep** yang seharusnya tidak publik:
+
+```text
+9f4d8a7c-3333-6666-aaaa-333333333333
+```
+
+UUID ini terlihat janggal: blok-bloknya berisi pola berulang yang sangat tidak acak (`3333`, `6666`, `aaaa`, `333333333333`), berbeda dari UUID v4 yang semestinya acak penuh. Ini jadi sinyal kuat bahwa UUID ini sengaja dibocorkan sebagai bagian dari soal, bukan hasil generate yang aman.
+
+### 4. Mengakses recipe lewat UUID
+
+Karena pola endpoint di situs ini memakai path `/recipe/<id>` untuk resep, UUID yang bocor tadi dicoba langsung:
+
+```text
+https://roast-of-the-month.tuctf.com/recipe/9f4d8a7c-3333-6666-aaaa-333333333333
+```
+  
+![](/documentations/flag-3-3.png)  
+Halaman ini berhasil diakses tanpa autentikasi atau otorisasi tambahan apa pun, dan menampilkan konten resep "Board Reserve Roast" beserta flag-nya langsung di halaman.
+
+### Kesimpulan kerentanan
+
+Ini adalah kasus klasik **IDOR (Insecure Direct Object Reference)**:
+
+1. Resep privat ("Board Reserve Roast") memiliki UUID sebagai pengenalnya, dengan asumsi UUID tidak bisa ditebak sehingga aman dijadikan satu-satunya kontrol akses.
+2. Namun, UUID tersebut bocor lewat halaman `/review/7714` yang sendirinya tidak membutuhkan autentikasi untuk diakses, meski berlabel "Private judging review".
+3. Endpoint `/recipe/<uuid>` tidak melakukan pengecekan otorisasi apa pun — siapa pun yang mengetahui (atau menebak) UUID-nya bisa langsung mengakses resep privat tersebut, termasuk flag di dalamnya.
+
+Pelajarannya: UUID saja tidak cukup sebagai mekanisme kontrol akses jika (a) UUID itu bisa bocor lewat halaman lain, dan (b) server tidak memverifikasi hak akses pengguna terhadap resource yang diminta.
+
+## Flag
+```text
+TUCTF{1d0r_want_C0ff33_anym0r3}
+```  
+  
+# Soal 4: SuperSync  
+**Nama Soal: SuperSync**  
+**Kategori: Web**
+
+Deskripsi soal:
+
+SuperSync keeps a conference running smoothly through a collection of support and management tools. See if their systems are as secure as they should be.
+
+https://supersync.tuctf.com
+
+## Penyelesaian
+
+### 1. Melihat halaman utama
+
+Membuka `https://supersync.tuctf.com` menampilkan portal konferensi "SuperSync" dengan jadwal acara, daftar pembicara, dan bagian "Community News". Salah satu item berita berjudul **"October Infrastructure Update"** (21 Oktober 2026) menyebutkan:
+
+```text
+Support tooling upgrades, request replay capabilities, and improved troubleshooting workflows.
+```
+
+Frasa **"request replay capabilities"** jadi petunjuk awal bahwa ada tool internal terkait "replay" yang layak digali lebih lanjut.
+
+### 2. Menemukan direktori tersembunyi lewat `robots.txt`
+
+Mengecek `https://supersync.tuctf.com/robots.txt` menunjukkan:
+
+```text
+User-agent: *
+Disallow: /staff/
+
+# legacy conference resources
+```
+
+Entri `Disallow: /staff/` justru membocorkan keberadaan direktori `/staff` yang seharusnya tidak diiklankan ke publik.
+
+### 3. Membuka `/staff`
+
+Halaman ini menampilkan daftar staf SuperSync. Dari empat nama yang ada (Jenny Perez, Marcus Bell, Sofia Ramirez, Kenji Watanabe), **hanya Jenny Perez** yang namanya berupa tautan aktif ke `/staff/jenny-perez`, sementara nama lain tidak bisa diakses melalui path serupa.
+
+Profil Jenny Perez (Operations Engineer) menyebutkan detail penting:
+
+```text
+Recently completed migration of the support ticket replay platform.
+```
+
+Ini mengonfirmasi bahwa "replay platform" yang disebut di berita adalah tool yang dikerjakan Jenny.
+
+### 4. Membaca `/news/october-update` secara lengkap
+
+Artikel berita lengkap memberi detail lokasi tool-nya secara eksplisit:
+
+```text
+The console lives alongside our other internal support tools at /support/replay.
+```
+
+### 5. Mengakses `/support/replay`
+
+Halaman ini adalah **Support Replay Console** yang menampilkan daftar tiket berisi *capture* request HTTP yang terekam untuk keperluan debugging:
+
+| Ticket | Title | Reporter | Category |
+|---|---|---|---|
+| #4405 | Speaker upload issue | speaker_tnair | Speaker Portal |
+| #4412 | Badge generation failure | attendee_services | Attendee Services |
+| #4418 | Conference dashboard inaccessible | organizer_jane | Organizer Tools |
+| #4421 | Schedule synchronization issue | sofia.ramirez | Schedule & Calendar |
+
+Tiket **#4418** menonjol karena kategorinya **"Organizer Tools"** — area yang paling mungkin berisi fungsi privilese tinggi, dibanding tiket lain yang berkaitan dengan fitur-fitur biasa (upload, badge, kalender).
+
+### 6. Membuka `/support/replay/ticket/4418`
+
+Pada capture request di tiket ini, sebagian besar header sensitif seperti `Authorization` memang di-redact menjadi `[REDACTED]`. Namun, satu baris **tidak ikut diredact**:
+
+```text
+Cookie: summit_session=CONF-4bd8f7-29f1c8
+```
+
+Ini adalah **session cookie asli milik `organizer_jane`** yang bocor karena proses redaksi hanya menyasar header `Authorization`, bukan `Cookie`.
+
+### 7. Melakukan session hijacking
+
+Dengan cookie yang bocor tadi, sesi `organizer_jane` bisa langsung dipakai ulang ("replay") untuk mengakses dashboard organizer:
+
+```bash
+curl -s -H "Cookie: summit_session=CONF-4bd8f7-29f1c8" https://supersync.tuctf.com/organizer/dashboard
+```
+  
+![](/documentations/flag-4.png)  
+
+Request ini berhasil terautentikasi sebagai `organizer_jane` tanpa perlu login, dan flag tampil langsung di halaman dashboard tersebut.
+
+### Kesimpulan kerentanan
+
+Ini adalah rantai beberapa kerentanan sekaligus:
+
+1. **Information disclosure** lewat `robots.txt` yang membocorkan direktori `/staff` yang seharusnya tersembunyi.
+2. **Enumerasi tiket (IDOR)** pada `/support/replay/ticket/<id>` tanpa kontrol otorisasi — siapa pun bisa membuka tiket milik staf lain.
+3. **Sensitive data exposure**: fitur redaksi pada fitur *request replay* hanya menutupi header `Authorization`, tapi lupa menutupi header `Cookie` yang sama-sama berisi kredensial sesi aktif.
+4. **Session hijacking**: cookie sesi yang bocor bisa langsung dipakai ulang untuk mengimpersonasi `organizer_jane` tanpa perlu mengetahui password sama sekali.
+
+Pelajarannya: redaksi data sensitif pada log/tiket debugging harus mencakup **semua** kredensial (termasuk cookie sesi, token, API key), bukan hanya header yang "terlihat jelas" seperti `Authorization`.
+
+## Flag
+```text
+TUCTF{D0yousuppOrtr0b0t$}
+```  
+
+# Soal 5: Twenty-One Questions  
+**Nama Soal: Twenty-One Questions**
+**Kategori: Pwn**
+
+Deskripsi soal:
+
+A hacking group has infected our servers with ransomware that encrypted all of our important files. However, there appears to be a game of 21 questions attached that we believe can be used to find the key to unencrypt our servers. Can you find the flag that we need?
+
+`nc chal.tuctf.com 30007`
+
+## Penyelesaian
+
+### 1. Koneksi awal
+
+Menghubungkan ke server dengan `nc`:
+
+```bash
+nc chal.tuctf.com 30007
+```
+
+Server menyambut dengan permainan tebak-tebakan ala "20 Questions":
+
+```text
+Join me for a game of 21 Questions. Can you guess what I'm thinking of? Ask away!
+Question 1/21 >
+```
+
+Setiap pertanyaan yang dikirim dibalas dengan `The answer to "<pertanyaan>" is Yes/No.`, lalu nomor pertanyaan bertambah. Setelah 21 pertanyaan habis tanpa menebak dengan benar, server menutup sesi dengan pesan `Out of questions. See you next time!` dan tidak ada flag yang keluar, apa pun tebakan terakhirnya (sempat dicoba menebak "X-ray scanner" di pertanyaan terakhir, tetap gagal).
+
+Ini jadi tanda bahwa menang tebak-tebakan bukan jalur untuk mendapat flag — kemungkinan besar input pertanyaan itu sendiri yang diproses dengan cara yang tidak aman di sisi server.
+
+### 2. Mencari celah di input
+
+Karena setiap pertanyaan yang dikirim di-echo balik persis dalam jawaban server (`The answer to "<input>" is ...`), ini adalah kandidat kuat untuk **command injection**: kemungkinan server menjalankan string pertanyaan lewat shell (misalnya dengan `os.system`/`subprocess` memakai `shell=True`, atau dibungkus `eval`/`sh -c`) sebelum menampilkannya kembali.
+
+Dicoba dua percobaan sebagai pertanyaan:
+
+**Percobaan 1 — Server-Side Template Injection (SSTI):**
+
+```text
+Question 1/21 > {{7*7}}
+```
+
+Hasilnya:
+
+```text
+The answer to "{{7*7}}" is No.
+```
+
+Input ditampilkan apa adanya, berarti tidak ada template engine yang mengevaluasi `{{7*7}}` — jalur SSTI buntu.
+
+**Percobaan 2 — Command substitution shell:**
+
+```text
+Question 2/21 > $(cat flag.txt)
+```
+
+Hasilnya:
+
+```text
+The answer to "VFVDVEZ7WWlrM3MhX1kwdV9GMHVuZF9tMyF9" is Yes.
+```  
+![alt text](documentations/flag-5.png)  
+
+Bagian dalam tanda kutip **bukan** string `$(cat flag.txt)` yang dikirim, melainkan hasil eksekusinya. Ini membuktikan bahwa input pertanyaan memang dijalankan sebagai perintah shell sebelum di-echo balik: `$(cat flag.txt)` dieksekusi oleh shell, menghasilkan isi file `flag.txt`, dan hasil itulah yang ditampilkan (bukan teks pertanyaan asli).
+
+### 3. Decode hasil
+
+String yang muncul, `VFVDVEZ7WWlrM3MhX1kwdV9GMHVuZF9tMyF9`, terlihat seperti Base64 (isi `flag.txt` kemungkinan sudah di-encode base64 di server, atau memang begitu disimpan). Decode:
+
+```bash
+echo VFVDVEZ7WWlrM3MhX1kwdV9GMHVuZF9tMyF9 | base64 -d
+```
+
+Hasil decode:
+
+```text
+TUCTF{Yik3s!_Y0u_F0und_m3!}
+```
+  
+![alt text](documentations/flag-5-1.png)  
+
+### Ringkasan celah
+
+- Permainan "21 Questions" hanyalah kedok; inputnya tidak pernah benar-benar dipakai untuk logika tebak-menebak melainkan diteruskan ke shell di server.
+- `{{7*7}}` dipakai untuk menyingkirkan dugaan SSTI, dan terbukti tidak relevan.
+- `$(cat flag.txt)` berhasil karena server menjalankan input lewat shell (command injection), sehingga isi `flag.txt` ikut terbaca dan ditampilkan balik ke client, dalam bentuk Base64.
+
+## Flag
+```text
+TUCTF{Yik3s!_Y0u_F0und_m3!}
+```  
 
 # Soal 6: Dangling Flags
 **Nama Soal: Dangling Flags** <br>
@@ -685,11 +1092,7 @@ Buang awalan respons positif `62 F1 A0`, lalu decode sisa byte sebagai ASCII:
 
 ```text
 TUCTF{th3_wh33l5_g0_r0und_and_r0und}
-```
-
-less is more, simple aja kata kak reva finance material woah woah woah     
-to kaka dea IT08
-![alt text](meme.jpg)
+```  
 
 # Soal 10: Salt Shed
 **Nama Soal: Salt Shed**  
@@ -1028,7 +1431,134 @@ Pembelian berhasil dilakukan dan website menampilkan flag pada halaman Shop.
 ```text
 TUCTF{1f_u_h4d_7h3_ch4nc3_7o_ch4ng3_ur_f473_woody4_1b8C1!ln}
 ```
+  
+# Soal 12: notplayingfair
+**Nama Soal: notplayingfair**  
+**Kategori: Cryptography**
 
+Soal ini diberikan dengan deskripsi singkat berikut:
+
+> I found this weird text file. Can you make something of it?
+
+Attachment berupa satu file teks, `notplayingfair.txt`, dengan isi:
+
+```text
+totally hecked everything, when ordeals reward determination, invest succulently, happy all rewarded vetted entaglement sensually taken. Sorry was just trying to get on my shakespear if you feel me.  Been thinking a lot about columns and boxes recently. Just me I guess. Here is a string xpxhhrjzkzlebvvydasqvkkoahcr good luck!
+```
+
+## Penyelesaian
+
+### 1. Mengamati petunjuk
+
+Ada beberapa hal yang mencurigakan dari file tersebut:
+
+- Kalimat pertama terdengar janggal dan tidak bermakna ("totally hecked everything, when ordeals reward ..."). Kalimat seperti ini biasanya menyembunyikan pesan.
+- Ada string acak huruf kecil sepanjang 28 karakter: `xpxhhrjzkzlebvvydasqvkkoahcr`. Panjangnya genap dan tidak ada huruf `j` yang dominan, jadi kemungkinan ini ciphertext dari cipher berbasis pasangan huruf.
+- Nama soal `notplayingfair` adalah plesetan dari **Playfair**, dan kalimat "columns and boxes" mengarah ke kotak 5x5 yang dipakai Playfair.
+- Kata "shakespear" dan "columns" terlihat seperti petunjuk ke cipher lain (Vigenere atau transposisi kolom). Setelah dicoba, ternyata keduanya hanya pengecoh. 
+
+### 2. Mencari kunci dengan akrostik
+
+Ambil huruf pertama dari setiap kata pada kalimat pertama:
+
+```text
+totally   -> t
+hecked    -> h
+everything-> e
+when      -> w
+ordeals   -> o
+reward    -> r
+determination -> d
+invest    -> i
+succulently   -> s
+happy     -> h
+all       -> a
+rewarded  -> r
+vetted    -> v
+entaglement   -> e
+sensually -> s
+taken     -> t
+```
+
+Hasilnya adalah `thewordisharvest`, yaitu "the word is harvest". Jadi kunci Playfair-nya adalah **`harvest`**.
+
+### 3. Membuat kotak Playfair
+
+Tulis kunci `harvest` tanpa huruf berulang, lalu lanjutkan dengan sisa alfabet. Huruf `I` dan `J` digabung dalam satu sel:
+
+```text
+H A R V E
+S T B C D
+F G I K L
+M N O P Q
+U W X Y Z
+```
+
+### 4. Dekripsi
+
+Pecah ciphertext menjadi pasangan huruf:
+
+```text
+xp xh hr jz kz le bv vy da sq vk ko ah cr
+```
+
+Aturan dekripsi Playfair:
+
+- Jika dua huruf berada di baris yang sama, geser masing-masing satu sel ke **kiri**.
+- Jika dua huruf berada di kolom yang sama, geser masing-masing satu sel ke **atas**.
+- Jika tidak, bentuk persegi panjang dan tukar kolomnya.
+
+Contoh pasangan pertama, `xp`: `x` ada di baris 5 kolom 3, `p` ada di baris 4 kolom 4. Keduanya tidak sebaris dan tidak sekolom, jadi `x` menjadi huruf di baris 5 kolom 4 (`y`) dan `p` menjadi huruf di baris 4 kolom 3 (`o`). Hasilnya `yo`.
+
+Script berikut melakukan seluruh proses:
+
+```python
+ct = "xpxhhrjzkzlebvvydasqvkkoahcr"
+key = "harvest"
+
+# bangun kotak 5x5, I dan J digabung
+square = []
+for c in key + "abcdefghiklmnopqrstuvwxyz":
+    if c not in square:
+        square.append(c)
+pos = {c: divmod(i, 5) for i, c in enumerate(square)}
+pos["j"] = pos["i"]
+
+out = ""
+for a, b in zip(ct[::2], ct[1::2]):
+    r1, c1 = pos[a]
+    r2, c2 = pos[b]
+    if r1 == r2:
+        out += square[r1*5 + (c1-1) % 5] + square[r2*5 + (c2-1) % 5]
+    elif c1 == c2:
+        out += square[((r1-1) % 5)*5 + c1] + square[((r2-1) % 5)*5 + c2]
+    else:
+        out += square[r1*5 + c2] + square[r2*5 + c1]
+print(out)
+```
+
+Output:
+
+```text
+yourealxlydzcryptedmyciphebv
+```
+
+### 5. Merapikan plaintext
+
+Output mentah mengandung huruf pengisi khas Playfair (`x` di antara dua `l` pada "really") dan beberapa huruf yang tidak pas di bagian akhir (`dz`, `bv`). Setelah huruf pengisi dibuang dan pesannya dibaca utuh, hasilnya adalah:
+
+```text
+you really decrypted my cipher
+```
+
+Jadi plaintext-nya adalah `youreallydecryptedmycipher`. Pesan ini terasa seperti ucapan "selamat" dari pembuat soal, dan dibungkus dengan format flag `TUCTF{...}`.
+
+
+## Flag
+```text
+TUCTF{youreallydecryptedmycipher}
+```
+  
 # Soal 13: Join the Discord
 **Nama Soal: Join the Discord** <br>
 **Kategori: Miscellaneous**
