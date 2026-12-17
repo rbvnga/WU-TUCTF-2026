@@ -11,19 +11,19 @@
 
 | No. | Nama Soal | Flag |
 |:---:|---|---|
-| 1 | Magic Star | `TUCTF{}` |
+| 1 | Magic Star | `TUCTF{m@g1c_byt3s}` |
 | 2 | Ordering | `TUCTF{wow_d0n1_yo3_l0V3_w1R3s@rk}` |
-| 3 | Roast of the Month | `TUCTF{}` |
-| 4 | SuperSync | `TUCTF{}` |
-| 5 | Twenty-One Questions | `TUCTF{}` |
+| 3 | Roast of the Month | `TUCTF{1d0r_want_C0ff33_anym0r3}` |
+| 4 | SuperSync | `TUCTF{D0yousuppOrtr0b0t$}` |
+| 5 | Twenty-One Questions | `TUCTF{VFVDVEZ7WWLrM3MhX1kwdV9GMHVuZF9tMyF9}` |
 | 6 | Dangling Flags | `TUCTF{y@u_found_th3_d4ngling_c0mm1t}` |
 | 7 | Faulty Archive | `TUCTF{W@tch_Out_f0r_Th3_Backup}` |
 | 8 | Capture the Wrapped | `TUCTF{XJLAPTVNBKLEYLU}` |
 | 9 | The Wheels on the (CAN)Bus | `TUCTF{th3_wh33l5_g0_r0und_and_r0und}` |
 | 10 | Salt Shed | `TUCTF{s4lt_th3_r04ds_n0t_th3_st4ck_0a8d0283}` |
 | 11 | Bootleg | `TUCTF{1f_u_h4d_7h3_ch4nc3_70_ch4ng3_ur_f473_w00dy4_1b8C1!ln}` |
-| 12 | notplayingfair | `TUCTF{}` |
-| 13 | Join The Discord  | `TUCTF{s33_y0u_1n_th3_d1sc0rd}` |
+| 12 | notplayingfair | `TUCTF{youreallydecryptedmycipher}` |
+| 13 | Join The Discord | `TUCTF{s33_y0u_1n_th3_d1sc0rd}` |
 | 14 | Welcome | `TUCTF{w3lc0m3_t0_tuctf_2026}` |
 
 # Soal 2: Ordering
